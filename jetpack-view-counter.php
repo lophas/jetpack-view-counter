@@ -4,7 +4,7 @@
  * Plugin URI: https://github.com/lophas/jetpack-view-counter
  * GitHub Plugin URI: https://github.com/lophas/jetpack-view-counter
  * Description:
- * Version: 2.9
+ * Version: 2.10
  * Author: Attila Seres
  * Author URI:
  * License: GPLv2
@@ -110,7 +110,7 @@ class Jetpack_View_Counter
   	}
     /**
      * All-time views of the given posts from Jetpack into post meta, CHUNK posts a call; only changed values
-     * are written, a post with no views has no meta. A failed call (no rows at all) leaves its chunk alone.
+     * are written, a post with no views has no meta. A failed call (no rows, or rows without post_id) leaves its chunk alone.
      */
     private function update_totals($ids) {
       for($i=0;$i<count($ids);$i=$i+self::CHUNK) {
@@ -118,7 +118,9 @@ class Jetpack_View_Counter
         $posts = $this->stats_get_csv('postviews', array('days' => -1, 'limit' => -1, 'post_id' => implode(',',$chunk)));
         if(empty($posts)) continue;
         $views = [];
-        foreach($posts as $post) $views[$post['post_id']] = (int) $post['views'];
+        foreach($posts as $post) if(isset($post['post_id'], $post['views'])) $views[$post['post_id']] = (int) $post['views'];
+        // rows without post_id are no postviews answer: a failed call, the stored counts stay
+        if(empty($views)) continue;
         update_meta_cache('post', $chunk);
         foreach($chunk as $id) {
           $new = isset($views[$id]) ? $views[$id] : 0;
